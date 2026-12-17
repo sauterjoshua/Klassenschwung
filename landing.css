@@ -403,18 +403,3 @@ p { margin: 0; }
   text-wrap: balance;
 }
 .notfound__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-
-/* ---------------- Scroll-Animation ---------------- */
-/* Nur mit JS (Klasse .js am <html>), sonst bleibt alles sichtbar. */
-
-.js .reveal {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 500ms var(--ease), transform 500ms var(--ease);
-  transition-delay: calc(var(--d, 0) * 80ms);
-}
-.js .reveal.is-visible { opacity: 1; transform: none; }
-
-@media (prefers-reduced-motion: reduce) {
-  .js .reveal { opacity: 1; transform: none; transition: none; }
-}

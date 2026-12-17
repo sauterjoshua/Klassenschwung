@@ -246,7 +246,7 @@ const COLUMNS = [
 ];
 const POSITIVE_COLUMNS = COLUMNS.filter((c) => c.key !== "links");
 // Singular-/Pluralformen fuer die Live-Zaehlung
-// (z. B. "12 am Start | 5 arbeiten gut | 2 arbeiten großartig").
+// (z. B. "12 am Start", "5 arbeiten gut", "2 arbeiten großartig").
 const STATE_LABELS = {
   links:  { one: "am Start",        many: "am Start" },
   mitte:  { one: "arbeitet gut",    many: "arbeiten gut" },
@@ -264,14 +264,13 @@ function stateCounts(rows) {
   return counts;
 }
 
-/** "12 am Start | 5 arbeiten gut | 2 arbeiten großartig" */
-function countsText(counts) {
-  return COLUMNS
-    .map((c) => {
-      const n = counts[c.key];
-      return `${n} ${n === 1 ? STATE_LABELS[c.key].one : STATE_LABELS[c.key].many}`;
-    })
-    .join(" | ");
+/** Zaehlung je Stufe, jede mit dem Farbpunkt ihrer Kacheln. */
+function countsList(counts) {
+  return COLUMNS.map((c) => {
+    const n = counts[c.key];
+    return h("span", { class: `count count--${c.key}` },
+      `${n} ${n === 1 ? STATE_LABELS[c.key].one : STATE_LABELS[c.key].many}`);
+  });
 }
 
 const byStudentName = (rows) =>
@@ -763,8 +762,8 @@ function renderAuth() {
         brandMark(),
         h("h1", {}, "Klassenschwung"),
         h("p", { class: "muted" }, "Gutes Arbeiten im Unterricht sichtbar machen.")),
-      privateNote,
-      form,
+      // Einladung erklaert das Formular und steht darueber, der Hinweis sonst darunter.
+      invite ? [privateNote, form] : [form, privateNote],
       h("a", { class: "auth__home", href: "./" }, "\u2190 Zur Startseite"))
   );
 
@@ -3938,7 +3937,7 @@ async function renderBoard(lessonId) {
   function drawSorted(rows) {
     boardEl.replaceChildren(...byStudentName(rows).map((row) => studentTile(row)));
     layoutStudentGrid(boardEl);
-    statsEl.textContent = countsText(stateCounts(rows));
+    statsEl.replaceChildren(...countsList(stateCounts(rows)));
   }
 
   function drawKanban(rows) {
@@ -4150,7 +4149,7 @@ async function renderBoard(lessonId) {
           }
           catch (error) { showError(error); }
         } }, "Fortsetzen")
-      : h("button", { class: "btn btn--primary", onclick: () => confirmDelete(
+      : h("button", { class: "btn btn--ghost", onclick: () => confirmDelete(
           "Unterricht jetzt beenden? Alle laufenden Zeiten werden gestoppt.",
           async () => {
             const waiting = pendingFor(lessonId).length;
@@ -4271,7 +4270,7 @@ async function renderClassView(lessonId, requestedMode) {
   function draw() {
     drawStatus();
     const counts = stateCounts(rows);
-    summaryEl.textContent = sorted && !counting ? countsText(counts) : "";
+    summaryEl.replaceChildren(...(sorted && !counting ? countsList(counts) : []));
     if (counting) {
       bodyEl.replaceChildren(...COLUMNS.map((c) =>
         h("div", { class: `count-tile count-tile--${c.key}` },
@@ -4467,7 +4466,6 @@ function renderGuestTrial() {
 
   appEl.replaceChildren(
     pageHead({
-      eyebrow: "Ohne Anmeldung",
       title: "Unterricht ausprobieren",
       lead: "Trag ein paar Vornamen ein und probier das Board aus. Es wird nichts gespeichert: " +
         "Beim Neuladen oder Schließen der Seite ist der Probe-Unterricht weg."
@@ -5396,9 +5394,7 @@ async function renderFocusHome() {
             h("span", { class: "list__sub" },
               `${treesLabel(entry.count)} · ${entry.minutes} Fokus-Minuten`)),
           nowBadge(entry.cls.id))))
-    : emptyView(state.guest
-        ? "Noch keine Klasse. Lege unten eine an."
-        : "Noch keine Klassen. Lege zuerst unter „Klassen“ eine an.");
+    : emptyView("Noch keine Klassen. Lege zuerst unter „Klassen“ eine an.");
 
   // Klasse der aktuellen Stunde direkt anbieten; das Ranking bleibt unveraendert.
   const current = currentLesson();
@@ -5415,20 +5411,21 @@ async function renderFocusHome() {
 
   appEl.replaceChildren(
     pageHead({
-      eyebrow: "Lautstärke-Monitor",
       title: "Fokus-Wald",
       lead: "Für Stillarbeit auf dem Beamer: Solange es ruhig ist, wächst ein Baum, wird es zu laut, vertrocknet er. " +
         "Jeder fertige Baum wird im Wald der Klasse gepflanzt – Klassen sammeln Bäume, vergleichen sich im Ranking " +
         "und arbeiten auf eine selbst gewählte Belohnung hin.",
       actions: [
         h("button", { class: "btn", onclick: () => navigate(`/focus/${FOCUS_PROBE}`) }, "Probelauf ohne Klasse"),
-        h("button", { class: "btn btn--primary", onclick: () => navigate(`/focus/${FOCUS_WALK}`) },
-          icon("wandern"), "Alle Wälder erkunden")
+        ranking.some((entry) => entry.count > 0)
+          ? h("button", { class: "btn", onclick: () => navigate(`/focus/${FOCUS_WALK}`) },
+              icon("wandern"), "Alle Wälder erkunden")
+          : null
       ]
     }),
     h("div", { class: "stack" },
       nowCard,
-      h("div", { class: "card" },
+      state.guest && !ranking.length ? null : h("div", { class: "card" },
         h("h2", {}, "Klassen-Ranking"),
         h("p", { class: "muted small" }, "Klasse anklicken, um ihren Wald zu sehen und eine Fokus-Phase zu starten."),
         list),

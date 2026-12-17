@@ -12,24 +12,9 @@
     location.replace("app.html" + search + hash);
   }
 })();
-document.documentElement.classList.add("js");
 
-// Scroll-Einblendung: Elemente mit .reveal werden sichtbar, sobald sie
-// in den Viewport kommen. Ohne IntersectionObserver einfach alles zeigen.
 document.addEventListener("DOMContentLoaded", function () {
-  var items = document.querySelectorAll(".reveal");
-  if (!("IntersectionObserver" in window)) {
-    items.forEach(function (el) { el.classList.add("is-visible"); });
-    return;
-  }
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add("is-visible");
-      io.unobserve(entry.target);
-    });
-  }, { rootMargin: "0px 0px -10% 0px", threshold: 0.1 });
-  items.forEach(function (el) { io.observe(el); });
+  if (!("IntersectionObserver" in window)) return;
 
   // Segment-Schalter: markiert den Abschnitt, der gerade auf Hoehe der
   // Bildschirmmitte liegt (im Hero und am Seitenende keiner).
