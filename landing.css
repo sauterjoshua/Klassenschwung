@@ -231,11 +231,10 @@ p { margin: 0; }
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding: 24px;
-  border-radius: 28px;
-  background: var(--bg);
+  padding: 24px 0 0;
+  border-top: 1px solid var(--border);
 }
-@media (min-width: 640px) { .tool { padding: 40px; } }
+@media (min-width: 640px) { .tool { padding-top: 32px; } }
 .tool h3 {
   margin: 0 0 12px;
   font-size: 1.75rem;
@@ -270,24 +269,18 @@ p { margin: 0; }
 .tool__board [data-s="rechts"] { background: var(--col-rechts-bg); }
 
 /* Fokus-Wald: dunkle Karte in beiden Modi */
-.tool--forest { background: var(--forest); color: var(--forest-text); }
-.tool--forest p { color: var(--forest-muted); }
-.tool--forest .tool__kicker { color: var(--forest-accent); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .tool--forest { box-shadow: inset 0 0 0 1px var(--border); }
-}
 .tool__focus { display: grid; gap: 10px; margin-top: auto; font-size: .9375rem; }
-.tool--forest .tool__focus-row {
+.tool__focus .tool__focus-row {
   display: flex;
   justify-content: space-between;
   gap: 16px;
   max-width: none;
-  color: var(--forest-text);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.tool__focus-bar { height: 6px; border-radius: 3px; background: var(--forest-track); }
-.tool__focus-bar i { display: block; width: 16%; height: 100%; border-radius: inherit; background: var(--forest-accent); }
-.tool--forest .tool__focus-status { margin-top: 6px; color: var(--forest-accent); }
+.tool__focus-bar { height: 6px; border-radius: 3px; background: var(--soft); }
+.tool__focus-bar i { display: block; width: 16%; height: 100%; border-radius: inherit; background: var(--accent); }
+.tool__focus .tool__focus-status { margin-top: 6px; color: var(--accent); }
 
 /* ---------------- 3. Grundsaetze ---------------- */
 
@@ -324,11 +317,9 @@ p { margin: 0; }
   flex-wrap: wrap;
   align-items: center;
   gap: 32px 56px;
-  padding: 32px 24px;
-  border-radius: 32px;
-  background: var(--soft);
+  padding: 48px 0 0;
+  border-top: 1px solid var(--border);
 }
-@media (min-width: 960px) { .cta__panel { padding: 64px; } }
 .cta__tree { flex: none; width: 96px; height: 132px; }
 .cta__text { flex: 1 1 22rem; min-width: 0; }
 .cta__text h2 {
@@ -379,11 +370,8 @@ p { margin: 0; }
 .legal a:hover { color: var(--accent-hover); }
 .legal__meta { color: var(--text-muted); font-size: .9375rem; }
 .legal__box {
-  margin-top: 24px;
-  padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--surface);
+  padding: 24px 0;
+  border-block: 1px solid var(--border);
 }
 .legal__box ul { margin-top: 8px; }
 .legal__toc { columns: 2 16rem; column-gap: 32px; }
