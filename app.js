@@ -4473,12 +4473,30 @@ function renderGuestTrial() {
     h("div", { class: "stack" }, openCard, form, guestAccountHint()));
 }
 
-/** Fokus-Wald ohne Konto: Klassen anlegen und loeschen (nur im Browser). */
-function guestClassesCard(classes) {
-  const input = h("input", {
-    class: "input", type: "text", maxlength: String(GUEST_CLASS_NAME_MAX), placeholder: "Klassenname, z. B. 7b"
+/** So viele der juengsten Baeume zeigt eine Zeile der Klassenliste. */
+const CLASS_ROW_TREES = 10;
+
+/** Die juengsten Baeume einer Klasse in klein. */
+function classTrees(cls) {
+  const trees = [...(cls.focus_trees ?? [])]
+    .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  const shown = trees.slice(-CLASS_ROW_TREES).map((tree) => {
+    const el = buildTree(treeSpecies(tree), { still: true });
+    el.setProgress(1);
+    return el.el;
   });
-  const form = h("form", { class: "row row--form" },
+  const more = trees.length - CLASS_ROW_TREES;
+  return h("span", { class: "classlist__trees", "aria-hidden": "true" },
+    more > 0 ? h("span", { class: "classlist__more" }, `+${more}`) : null, shown);
+}
+
+/** Ohne Konto: letzte Zeile der Liste legt eine Klasse an (nur im Browser). */
+function guestClassForm() {
+  const input = h("input", {
+    class: "input", type: "text", maxlength: String(GUEST_CLASS_NAME_MAX),
+    placeholder: "Klassenname, z. B. 7b", "aria-label": "Neue Klasse"
+  });
+  const form = h("form", { class: "row row--form classlist__form" },
     input, h("button", { class: "btn btn--primary", type: "submit" }, "Anlegen"));
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -4492,27 +4510,39 @@ function guestClassesCard(classes) {
     await router();
     toast(`Klasse „${name}“ angelegt.`);
   });
+  return form;
+}
 
-  const list = classes.length
-    ? h("ul", { class: "list" }, classes.map((cls) =>
-        h("li", { class: "list__item" },
-          h("button", { class: "list__main", type: "button", onclick: () => navigate(`/focus/${cls.id}`) },
-            cls.name, h("span", { class: "list__sub" }, treesLabel(cls.focus_trees.length))),
-          h("button", {
-            class: "btn btn--sm btn--danger", type: "button",
+/** Eine Liste fuer alles: Platz, Klasse, Baeume, Loeschen. Ohne Kasten. */
+function focusClassList(ranking) {
+  const ranked = ranking.length > 1;
+  const rows = ranking.map((entry) =>
+    h("li", { class: "classlist__row" },
+      ranked ? h("span", { class: "rank", "aria-label": `Platz ${entry.rank}` }, String(entry.rank)) : null,
+      h("button", { class: "classlist__open", type: "button", onclick: () => navigate(`/focus/${entry.cls.id}`) },
+        h("span", { class: "classlist__name" },
+          entry.cls.name,
+          h("span", { class: "list__sub" }, `${treesLabel(entry.count)} · ${entry.minutes} Fokus-Minuten`)),
+        classTrees(entry.cls)),
+      nowBadge(entry.cls.id),
+      state.guest
+        ? h("button", {
+            class: "classlist__delete", type: "button", "aria-label": `Klasse ${entry.cls.name} löschen`,
             onclick: () => confirmDelete(
-              `Klasse „${cls.name}“ mit ihrem Wald aus diesem Browser löschen?`,
-              async () => { deleteGuestClass(cls.id); await router(); toast("Klasse gelöscht."); })
-          }, "Löschen"))))
-    : null;
+              `Klasse „${entry.cls.name}“ mit ihrem Wald aus diesem Browser löschen?`,
+              async () => { deleteGuestClass(entry.cls.id); await router(); toast("Klasse gelöscht."); })
+          }, "Löschen")
+        : null));
 
-  return h("section", { class: "card" },
-    h("h2", {}, "Klassen in diesem Browser"),
-    h("p", { class: "muted small" },
-      "Ohne Anmeldung liegen Klassennamen, Bäume und Belohnung nur in diesem Browser. Auf einem anderen Gerät " +
-      "oder nach dem Löschen der Browserdaten ist der Wald nicht da. Schülernamen braucht der Fokus-Wald nicht."),
-    form,
-    list);
+  return h("section", { class: "classlist" },
+    h("h2", {}, "Klassen"),
+    rows.length
+      ? h("ol", {}, rows)
+      : state.guest ? null : h("p", { class: "muted" }, "Noch keine Klassen. Lege zuerst unter „Klassen“ eine an."),
+    state.guest ? guestClassForm() : null,
+    state.guest
+      ? h("p", { class: "muted small" }, "Ohne Konto bleibt der Wald nur in diesem Browser. Schülernamen braucht er nicht.")
+      : null);
 }
 
 /* -------------------------------------------------------------------
@@ -5385,21 +5415,11 @@ async function renderFocusHome() {
   }
 
   const ranking = focusRanking(classes);
-  const list = ranking.length
-    ? h("ol", { class: "list" }, ranking.map((entry) =>
-        h("li", { class: "list__item" },
-          h("span", { class: "rank", "aria-label": `Platz ${entry.rank}` }, String(entry.rank)),
-          h("button", { class: "list__main", onclick: () => navigate(`/focus/${entry.cls.id}`) },
-            entry.cls.name,
-            h("span", { class: "list__sub" },
-              `${treesLabel(entry.count)} · ${entry.minutes} Fokus-Minuten`)),
-          nowBadge(entry.cls.id))))
-    : emptyView("Noch keine Klassen. Lege zuerst unter „Klassen“ eine an.");
 
   // Klasse der aktuellen Stunde direkt anbieten; das Ranking bleibt unveraendert.
   const current = currentLesson();
   const nowCard = current && classes.some((c) => c.id === current.classId)
-    ? h("section", { class: "card now-card now-card--inline" },
+    ? h("section", { class: "now-card now-card--inline" },
         h("div", {},
           h("p", { class: "now-card__kicker" },
             h("span", { class: "now-pill__dot", "aria-hidden": "true" }),
@@ -5425,11 +5445,7 @@ async function renderFocusHome() {
     }),
     h("div", { class: "stack" },
       nowCard,
-      state.guest && !ranking.length ? null : h("div", { class: "card" },
-        h("h2", {}, "Klassen-Ranking"),
-        h("p", { class: "muted small" }, "Klasse anklicken, um ihren Wald zu sehen und eine Fokus-Phase zu starten."),
-        list),
-      state.guest ? guestClassesCard(classes) : null)
+      focusClassList(ranking))
   );
 }
 
